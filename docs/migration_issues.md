@@ -11,7 +11,7 @@
 | **Classic A2DP 7 路解码协议** | 已集成并链接验证 | `src/bts2_app_av.c`, `src/bt_a2dp_vendor_ext.c`, `src/audio_decoder_pipeline.c`, `src/codecs/{ldacdec,lhdcv5,openaptx}` | **零改 SDK**：`project/SConscript` 过滤 SDK `bts2_app_av.c`，以工程局部 `src/bts2_app_av.c` 暴露 7 个 Sink SEID：`SEID 1` SBC、`SEID 2` AAC-LC (FAAD2)、`SEID 5` **Sony LDAC** (44.1/48/88.2/96 kHz)、`SEID 6` **Savitech LHDC-V5** (44.1/48/96 kHz 含分片重组)、`SEID 7` **Qualcomm aptX-HD** (44.1/48 kHz 24-bit)、`SEID 8` **aptX** (0-byte RTP)、`SEID 9` **aptX-LL** (0-byte RTP) |
 | **BLE Audio 2 路解码协议** | 已集成并链接验证 | `src/bt_le_audio_rx.c`, `src/codecs/liblc3/` | **零改 SDK**：`project/SConscript` 过滤旧版 `zephyr_bt/liblc3/*.c`，以工程局部高解析度 Google `liblc3` 替换，解锁 **标准 LC3**（8~48 kHz, 7.5/10 ms）与 **LC3plus-HR**（48/96 kHz, 5/10 ms, 24-bit, `LC3_HR_MAX_FRAME_BYTES=625`），`CONFIG_BT_ISO_RX_MTU=640` |
 | **蓝牙双模切换与仲裁逻辑** | 1:1 完整复刻 | `src/bt_a2dp_sink_app.c`, `src/bt_le_audio_rx.c`, `src/audio_decoder_pipeline.c` | CoD `0x2C4404`（含 Bit 14 LE Audio）、统一设备名 `"SF32LB52 HiRes RX"`、BLE 扩展广播不置位 `BT_LE_AD_NO_BREDR`；BLE 推流抢占音频后端并静默关闭 Classic Scan，Classic 包静默丢弃；BLE 停流释放 LC3 内存并无缝回切仍在推流的 Classic A2DP（OPEN-015） |
-| **纯 I2S Master TX 输出** | 已集成并链接验证 | `src/i2s_tx_output.c`, `inc/i2s_tx_output.h` | 针对 `SF32LB52-DEVKIT-NANO` 关闭 LCD 释放 `PA02..PA06`（I2S1 / RT-Thread `"i2s2"`），输出 32-bit 槽位 / 24-bit 立体声数字音频直连 ADAU1466 ASRC；44.1/48 kHz 原生锁 Audio PLL，88.2/96 kHz 零改 SDK 切换 `DEBUG_LOOP.SP_CLK_DIV`（8→4）倍频输出，内置 440 Hz 立体声测试音 |
+| **纯 I2S Master TX 输出** | 已集成并上板实测 | `src/i2s_tx_output.c`, `inc/i2s_tx_output.h` | 针对 `SF32LB52-DEVKIT-NANO` 复用 J1 2.54 mm 排针上的 I2S1 AF3 引脚（`J1-06 PA30 LRCK`、`J1-10 PA29 BCK`、`J1-12 PA25 SDO`、`J1-15 PA24 MCLK`，避开仅连至 LCD FPC 的 `PA02..PA06`），输出 32-bit 槽位 / 24-bit 立体声数字音频直连 ADAU1466 ASRC；44.1/48 kHz 原生锁 Audio PLL，88.2/96 kHz 零改 SDK 切换 `DEBUG_LOOP.SP_CLK_DIV`（8→4）倍频输出，内置 440 Hz 立体声测试音 |
 | **异步时钟追踪与定点 ASRC** | 1:1 完整复刻 | `src/audio_ring.c`, `src/audio_backend_a2dp_rx.c` | 64 KB SPSC 环形缓冲 + 32 ms 预填 + Q24 PI 异步频偏追踪（±1500 ppm）+ 同采样率直通 + 跨采样率 24-bit 4 点 Catmull-Rom 重采样 |
 | **串口控制台（无 USB 依赖）** | 已集成并链接验证 | `src/rx_console.c` | 移除全部 CherryUSB 依赖，通过 UART1 RT-Thread MSH 提供 `rx <cmd>`，新增 `rx i2s [status\|rate\|tone\|native96]` |
 
@@ -21,7 +21,7 @@
 
 ### ISSUE-001（已消除）：USB Full-Speed 带宽瓶颈 → 改用纯 I2S Master TX
 - **原限制**：SF32LB52 仅具备 USB 2.0 Full-Speed，不支持 96 kHz UAC2。
-- **v2.0.0 方案**：按用户硬件测试链路（`ESP32-S31 TX Dongle -> SF32LB52-DEVKIT-NANO -> I2S -> ADAU1466 ASRC -> CH32V305 -> Line-In`）彻底移除 USB，采用 `PA02..PA06` I2S1 Master TX（32-bit/24-bit 立体声），并通过 `DEBUG_LOOP.SP_CLK_DIV=4` 原生支持 88.2/96 kHz。
+- **v2.0.0 方案**：按用户硬件测试链路（`ESP32-S31 TX Dongle -> SF32LB52-DEVKIT-NANO -> I2S -> ADAU1466 ASRC -> CH32V305 -> Line-In`）彻底移除 USB，采用 J1 排针 `PA30(LRCK)/PA29(BCK)/PA25(SDO)/PA24(MCLK)` I2S1 Master TX（32-bit/24-bit 立体声），并通过 `DEBUG_LOOP.SP_CLK_DIV=4` 原生支持 88.2/96 kHz。
 
 ### ISSUE-002（已零改 SDK 突破）：BTS2 协议栈支持 LDAC / LHDC-V5 / aptX-HD / aptX / aptX-LL
 - **核心发现**：只读闭源库 `libbts2` 对 AVDTP 能力 TLV（`av_get_[all_]capabilities_rsp_acp(conn_id, tlabel, len, U8*)`）和原始媒体包（`AV_MTU_SIZE=1005`）完全透传，限制全部位于开源适配层 `bts2_app_av.c`。

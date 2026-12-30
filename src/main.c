@@ -35,7 +35,7 @@ int main(void)
     rt_kprintf("\n====================================================================\n");
     rt_kprintf(" %s (%s) on %s\n", APP_FW_NAME, APP_FW_VERSION, APP_TARGET_BRD);
     rt_kprintf(" Classic 7-Codec (LDAC/LHDC-V5/aptX-HD/aptX/aptX-LL/AAC/SBC)\n");
-    rt_kprintf(" + BLE Audio (LC3 / LC3plus-HR) -> I2S1 Master TX (PA02..PA06)\n");
+    rt_kprintf(" + BLE Audio (LC3 / LC3plus-HR) -> I2S1 Master TX (J1: PA24/PA25/PA29/PA30)\n");
     rt_kprintf("====================================================================\n");
 
     dwt_timer_init();

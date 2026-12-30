@@ -1,7 +1,7 @@
 /*
  * SF32LB52-DEVKIT-NANO I2S Master TX Output Backend (Bit-Perfect -> ADAU1466 Hardware ASRC)
  *
- * Drives RT-Thread "i2s2" (hardware hwp_i2s1 on PA02..PA06) in Master TX mode:
+ * Drives RT-Thread "i2s2" (hardware hwp_i2s1 on J1 header: PA30/PA29/PA25/PA24) in Master TX mode:
  *   - 32-bit DMA slots carrying 24-bit stereo audio (40 stereo frames = 320 B per half-DMA IRQ)
  *   - 44.1 / 48 kHz configured natively via drv_i2s_audio (45.1584 / 49.152 MHz Audio PLL)
  *   - 88.2 / 96 kHz achieved zero-SDK-patch via DEBUG_LOOP.SP_CLK_DIV (8 -> 4)
@@ -269,12 +269,17 @@ app_err_t i2s_tx_output_init(void)
         return APP_OK;
     }
 
-    /* SF32LB52-DEVKIT-NANO I2S1 pinmux (PA02..PA06; LCD disabled in proj.conf) */
-    HAL_PIN_Set(PAD_PA06, I2S1_LRCK, PIN_NOPULL,   1);
-    HAL_PIN_Set(PAD_PA05, I2S1_BCK,  PIN_NOPULL,   1);
-    HAL_PIN_Set(PAD_PA04, I2S1_SDI,  PIN_PULLDOWN, 1);
-    HAL_PIN_Set(PAD_PA03, I2S1_SDO,  PIN_NOPULL,   1);
-    HAL_PIN_Set(PAD_PA02, I2S1_MCLK, PIN_NOPULL,   1);
+    /* SF32LB52-DEVKIT-NANO I2S1 pinmux on J1 2.54 mm header (AF3):
+     *   J1-06 PA30 = I2S1_LRCK
+     *   J1-10 PA29 = I2S1_BCK
+     *   J1-11 PA28 = I2S1_SDI  (unused, pulled down)
+     *   J1-12 PA25 = I2S1_SDO
+     *   J1-15 PA24 = I2S1_MCLK (optional) */
+    HAL_PIN_Set(PAD_PA30, I2S1_LRCK, PIN_NOPULL,   1);
+    HAL_PIN_Set(PAD_PA29, I2S1_BCK,  PIN_NOPULL,   1);
+    HAL_PIN_Set(PAD_PA28, I2S1_SDI,  PIN_PULLDOWN, 1);
+    HAL_PIN_Set(PAD_PA25, I2S1_SDO,  PIN_NOPULL,   1);
+    HAL_PIN_Set(PAD_PA24, I2S1_MCLK, PIN_NOPULL,   1);
 
     s_i2s_dev = rt_device_find(APP_I2S_DEVICE_NAME);
     if (s_i2s_dev == RT_NULL) {
@@ -301,7 +306,7 @@ app_err_t i2s_tx_output_init(void)
     s_st.initialized = true;
     rt_thread_startup(s_i2s_thr);
 
-    LOG_I("I2S Master TX initialized on PA02(MCLK)/PA03(SDO)/PA05(BCK)/PA06(LRCK)");
+    LOG_I("I2S Master TX initialized on J1 header: PA24(MCLK)/PA25(SDO)/PA29(BCK)/PA30(LRCK)");
     return APP_OK;
 }
 

@@ -1,12 +1,12 @@
 /*
  * SF32LB52-DEVKIT-NANO I2S Master TX Output Backend (to ADAU1466 ASRC)
  *
- * Pinout on SF32LB52-DEVKIT-NANO (LCD disabled):
- *   - PA02 : I2S1_MCLK (optional)
- *   - PA03 : I2S1_SDO  (Serial Audio Data Out -> ADAU1466 SDATA_IN)
- *   - PA04 : I2S1_SDI  (unused, pulled down)
- *   - PA05 : I2S1_BCK  (Bit Clock -> ADAU1466 BCLK)
- *   - PA06 : I2S1_LRCK (Word Select -> ADAU1466 LRCLK)
+ * Pinout on SF32LB52-DEVKIT-NANO J1 2.54 mm header (AF3):
+ *   - J1-15 PA24 : I2S1_MCLK (optional)
+ *   - J1-12 PA25 : I2S1_SDO  (Serial Audio Data Out -> ADAU1466 SDATA_IN)
+ *   - J1-11 PA28 : I2S1_SDI  (unused, pulled down)
+ *   - J1-10 PA29 : I2S1_BCK  (Bit Clock -> ADAU1466 BCLK)
+ *   - J1-06 PA30 : I2S1_LRCK (Word Select -> ADAU1466 LRCLK)
  *
  * Supports 44.1 / 48 / 88.2 / 96 kHz, 24-bit in 32-bit stereo slots.
  */

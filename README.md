@@ -15,7 +15,7 @@
   - 在 BTS2 经典蓝牙 + Zephyr ZBT BLE Audio 双协议栈架构上实现 Bluetooth Core Spec Vol 3 Part H 2.4.2.5（L2CAP 固定通道 `0x0007`）；
   - 实测 Android 手机配对经典蓝牙后自动派生 BLE LTK 并同步 IRK，详情页秒出原生 **“低功耗蓝牙音频 / LE Audio”开关**，双模无缝切换。
 - **零软件 ASRC + 硬件 20-bit AUDPLL SDM 闭环 Bit-Perfect I2S1 Master TX**：
-  - 释放 `PA02..PA06` 驱动 `I2S1`（32-bit 槽位 / 24-bit 立体声），自动跟随蓝牙采样率原生输出 `44.1 / 48 / 88.2 / 96 kHz`（88.2/96 kHz 通过 `DEBUG_LOOP.SP_CLK_DIV=4` 硬件倍频）；
+  - 通过 J1 排针第二组 I2S1 复用脚（**J1-06 `PA30` LRCK / J1-10 `PA29` BCK / J1-12 `PA25` SDO / 可选 J1-15 `PA24` MCLK**）输出 32-bit 槽位 / 24-bit 立体声，自动跟随蓝牙采样率原生输出 `44.1 / 48 / 88.2 / 96 kHz`（88.2/96 kHz 通过 `DEBUG_LOOP.SP_CLK_DIV=4` 硬件倍频）；
   - 彻底移除软件重采样，采用 1:1 Bit-Perfect 直通 + PI 水位伺服直接拉动硬件 20-bit Sigma-Delta 小数分频 Audio PLL（`hwp_audcodec->PLL_CFG3.SDIN`，步进 `0.116 ppm/LSB`，**0% CPU、零溢出**），下游对接 ADAU1466 硬件 ASRC。
 - **UART1 MSH 诊断控制台**：支持 `rx info`、`rx stats`、`rx ctkd`、`rx events`、`rx i2s`、`rx ble`、`rx vol`、`rx dsp`、`rx disc`、`rx clearbond`，内置 240 MHz Cortex-M33 DWT 硬件周期计数器精确微秒级性能统计。
 

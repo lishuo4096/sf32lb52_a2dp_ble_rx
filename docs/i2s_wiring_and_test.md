@@ -8,25 +8,25 @@ PC 播放 -> ESP32-S31 USB Dongle (TX)
              │  [BLE Audio: LC3 / LC3plus-HR]
              ▼
      SF32LB52-DEVKIT-NANO (RX, I2S1 Master TX, 32-bit slot / 24-bit stereo)
-             │  [PA05 BCK, PA06 LRCK, PA03 SDO, GND (, 可选 PA02 MCLK)]
+             │  [J1-10 PA29 BCK, J1-06 PA30 LRCK, J1-12 PA25 SDO, J1-07/14 GND (, 可选 J1-15 PA24 MCLK)]
              ▼
      ADAU1466 ASRC (I2S Slave RX) -> CH32V305 USB 声卡 -> PC 线路输入端点录音
 ```
 
 ---
 
-## 1. SF32LB52-DEVKIT-NANO I2S1 引脚定义
+## 1. SF32LB52-DEVKIT-NANO I2S1 引脚定义（J1 排针）
 
-本工程在 `project/proj.conf` 中关闭了 `CONFIG_BSP_USING_LCD`（无屏），从而完整释放 `PA02 ~ PA06` 供 **I2S1**（RT-Thread 设备名 `"i2s2"`）使用：
+本工程使用 **J1 侧 2.54 mm 排针**上的第二组 **I2S1（AF3）** 复用引脚（`PA02..PA06` 在 DevKit-Nano 上接到了屏幕 FPC，不引出到排针）：
 
-| SF32LB52 引脚 | I2S1 复用功能 | 方向（Master TX） | 连接至 ADAU1466 ASRC 侧 | 说明 |
-|---|---|---|---|---|
-| **PA05** | `I2S1_BCK` | 输出 | `BCLK_INx` | 位时钟，64×Fs（48k 时 3.072 MHz；96k 时 6.144 MHz） |
-| **PA06** | `I2S1_LRCK` | 输出 | `LRCLK_INx` | 帧时钟（标准 Philips I2S，低电平左声道、高电平右声道） |
-| **PA03** | `I2S1_SDO` | 输出 | `SDATA_INx` | 串行音频数据（32-bit 槽位，24-bit MSB 左对齐有效数据） |
-| **PA02** | `I2S1_MCLK` | 输出（可选） | 可悬空 | 48k 时 6.144 MHz，96k 时 12.288 MHz；ADAU1466 走 ASRC 时**无需连接 MCLK** |
-| **PA04** | `I2S1_SDI` | 输入（内部下拉） | 悬空 | 本工程仅用 TX，不需要接线 |
-| **GND** | `GND` | 共地 | `GND` | **必须就近共地**，线长尽量 < 15 cm 以保证 6.144 MHz BCLK 信号完整 |
+| 排针位置 | SF32LB52 引脚 | I2S1 复用功能 | 方向（Master TX） | 连接至 ADAU1466 ASRC 侧 | 说明 |
+|---|---|---|---|---|---|
+| **J1-10** | **PA29** | `I2S1_BCK` | 输出 | `BCLK_INx` | 位时钟，64×Fs（48k 时 3.072 MHz；96k 时 6.144 MHz） |
+| **J1-06** | **PA30** | `I2S1_LRCK` | 输出 | `LRCLK_INx` | 帧时钟（标准 Philips I2S，低电平左声道、高电平右声道） |
+| **J1-12** | **PA25** | `I2S1_SDO` | 输出 | `SDATA_INx` | 串行音频数据（32-bit 槽位，24-bit MSB 左对齐有效数据） |
+| **J1-15** | **PA24** | `I2S1_MCLK` | 输出（可选） | 可悬空 | 48k 时 6.144 MHz，96k 时 12.288 MHz；ADAU1466 走 ASRC 时**无需连接 MCLK** |
+| **J1-11** | **PA28** | `I2S1_SDI` | 输入（内部下拉） | 悬空 | 本工程仅用 TX，不需要接线 |
+| **J1-07 / J1-14** | **GND** | `GND` | 共地 | `GND` | **必须就近共地**，线长尽量 < 15 cm 以保证 6.144 MHz BCLK 信号完整 |
 
 > [!TIP]
 > 串口日志与命令行（RT-Thread MSH）使用 `SF32LB52-DEVKIT-NANO` 板载 USB 转 UART1（默认 `1000000 bps 8N1`，具体以板载 `USART1` 配置为准）。
