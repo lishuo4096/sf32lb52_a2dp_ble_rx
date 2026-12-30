@@ -43,6 +43,9 @@ void      i2s_tx_output_request_rate(uint32_t sample_rate_hz);
 void      i2s_tx_output_set_pll_trim_ppm(int32_t trim_ppm);
 void      i2s_tx_output_set_native_96k(bool enable);
 void      i2s_tx_output_set_test_tone(bool enable);
+void      i2s_tx_output_set_rshift8(bool enable);
+bool      i2s_tx_output_get_rshift8(void);
+void      i2s_tx_output_run_probe(void);
 void      i2s_tx_output_get_status(i2s_tx_status_t *out);
 
 #ifdef __cplusplus

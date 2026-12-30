@@ -224,8 +224,14 @@ void rx_console_handle_command(const char *cmd)
             const bool en = (ci_cmp(arg + 9, "on") == 0 || strcmp(arg + 9, "1") == 0);
             i2s_tx_output_set_native_96k(en);
             cli_printf("I2S native 88.2/96 kHz clock: %s\r\n", en ? "ON" : "OFF (ASRC->44.1/48k)");
+        } else if (strcmp(arg, "probe") == 0) {
+            i2s_tx_output_run_probe();
+        } else if (strncmp(arg, "shift ", 6) == 0) {
+            const bool en = (ci_cmp(arg + 6, "on") == 0 || strcmp(arg + 6, "1") == 0);
+            i2s_tx_output_set_rshift8(en);
+            cli_printf("I2S 24-bit right-shift-8: %s\r\n", en ? "ON (low 24b)" : "OFF (high 24b)");
         } else {
-            cli_printf("Usage: rx i2s <status|rate <44100|48000|88200|96000>|tone <on|off>|native96 <on|off>>\r\n");
+            cli_printf("Usage: rx i2s <status|probe|shift <on|off>|rate <44100|48000|88200|96000>|tone <on|off>|native96 <on|off>>\r\n");
         }
     } else if (strcmp(cmd, "volmode") == 0) {
         cli_printf("VolMode: %s\r\n", audio_backend_a2dp_rx_get_vol_dsp_mode() ? "dsp" : "bypass");

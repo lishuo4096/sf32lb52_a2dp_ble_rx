@@ -45,7 +45,11 @@ static i2s_tx_status_t  s_st = {
     .channels           = APP_I2S_CHANNELS,
 };
 
-static double           s_tone_phase  = 0.0;
+static double           s_tone_phase     = 0.0;
+static volatile bool    s_rshift8        = true; /* SF32LB52 DW=24 uses fifo_data[23:0] (verified via probe) */
+static volatile bool    s_probe_active   = false;
+static volatile uint32_t s_probe_word_l  = 0u;
+static volatile uint32_t s_probe_word_r  = 0u;
 
 /* Hardware 20-bit Fractional-N Sigma-Delta Audio PLL constants (from bf0_hal_audcodec.c):
  *   f_pll = ((FCW + 3) + SDIN / 2^20) * 6 MHz
@@ -146,10 +150,13 @@ static void i2s_configure_and_start(uint32_t rate_hz)
 
     struct rt_audio_caps caps;
     memset(&caps, 0, sizeof(caps));
-    caps.main_type              = AUDIO_TYPE_INPUT; /* For SF32LB52 i2s2, INPUT configures RX+TX */
-    caps.sub_type               = AUDIO_DSP_PARAM;
+    caps.main_type               = AUDIO_TYPE_INPUT; /* For SF32LB52 i2s2, INPUT configures RX+TX */
+    caps.sub_type                = AUDIO_DSP_PARAM;
     caps.udata.config.channels   = APP_I2S_CHANNELS;
-    caps.udata.config.samplefmt  = 32u; /* 32-bit stereo slot carrying 24-bit left-aligned PCM */
+    /* CRITICAL (SF32LB52x.svd): TX_PCM_FORMAT.DW is a 5-bit field (0..31, valid 8..24).
+     * Passing 32 overflows (32 & 0x1F) == 0 in bf0_hal_i2s.c, silencing I2S1_SDO!
+     * Use 24 here: stereo 24-bit reads 2 x 32-bit DMA words per L/R stereo frame. */
+    caps.udata.config.samplefmt  = 24u;
     caps.udata.config.samplerate = base_pll_hz;
     rt_device_control(s_i2s_dev, AUDIO_CTL_CONFIGURE, &caps);
 
@@ -174,6 +181,14 @@ static void i2s_configure_and_start(uint32_t rate_hz)
 
     stream_i2s = AUDIO_STREAM_REPLAY;
     rt_device_control(s_i2s_dev, AUDIO_CTL_START, &stream_i2s);
+
+    /* Zero-SDK-patch fix: drv_i2s_audio.c hardcodes tx_cfg.pcm_dw=16 and never updates
+     * AUDIO_TX_FORMAT.PCM_DATA_WIDTH. Explicitly latch DW=24 (stereo) & PCM_DATA_WIDTH=24
+     * while TX_EN is briefly gated so hardware serializes full 24-bit frames cleanly. */
+    hwp_i2s1->AUDIO_TX_FUNC_EN &= ~I2S_AUDIO_TX_FUNC_EN_TX_EN;
+    hwp_i2s1->TX_PCM_FORMAT     = (24u << I2S_TX_PCM_FORMAT_DW_Pos); /* TRACK_FLAG=0 stereo */
+    hwp_i2s1->AUDIO_TX_FORMAT   = (24u << I2S_AUDIO_TX_FORMAT_PCM_DATA_WIDTH_Pos);
+    hwp_i2s1->AUDIO_TX_FUNC_EN |= I2S_AUDIO_TX_FUNC_EN_TX_EN;
 
     /* Apply 2x divider for native 88.2 / 96 kHz after PLL start and reset APLL trim to 0 ppm */
     apply_hires_2x_clock_divider(rate_hz);
@@ -237,18 +252,35 @@ static void i2s_tx_thread_entry(void *arg)
 
         if ((recved & EVT_I2S_TX_HALF_DONE) && s_st.running) {
             const uint32_t frames = I2S_HALF_DMA_BYTES / (APP_I2S_CHANNELS * 4u);
-            if (s_st.test_tone_enabled) {
-                fill_test_tone_s32((int32_t *)s_tx_chunk, frames, s_st.active_rate_hz);
+            if (s_probe_active) {
+                uint32_t *w = (uint32_t *)s_tx_chunk;
+                const uint32_t wl = s_probe_word_l;
+                const uint32_t wr_val = s_probe_word_r;
+                for (uint32_t i = 0; i < frames; i++) {
+                    w[2u * i]      = wl;
+                    w[2u * i + 1u] = wr_val;
+                }
             } else {
-                const audio_format_t fmt = {
-                    .sample_rate   = s_st.active_rate_hz,
-                    .bit_depth     = 32u,
-                    .channels      = APP_I2S_CHANNELS,
-                    .subslot_bytes = 4u,
-                };
-                size_t got = audio_backend_cap_produce_pcm(s_tx_chunk, I2S_HALF_DMA_BYTES, &fmt);
-                if (got < I2S_HALF_DMA_BYTES) {
-                    memset(s_tx_chunk + got, 0, I2S_HALF_DMA_BYTES - got);
+                if (s_st.test_tone_enabled) {
+                    fill_test_tone_s32((int32_t *)s_tx_chunk, frames, s_st.active_rate_hz);
+                } else {
+                    const audio_format_t fmt = {
+                        .sample_rate   = s_st.active_rate_hz,
+                        .bit_depth     = 32u,
+                        .channels      = APP_I2S_CHANNELS,
+                        .subslot_bytes = 4u,
+                    };
+                    size_t got = audio_backend_cap_produce_pcm(s_tx_chunk, I2S_HALF_DMA_BYTES, &fmt);
+                    if (got < I2S_HALF_DMA_BYTES) {
+                        memset(s_tx_chunk + got, 0, I2S_HALF_DMA_BYTES - got);
+                    }
+                }
+                if (s_rshift8) {
+                    int32_t *pcm = (int32_t *)s_tx_chunk;
+                    const uint32_t n_words = frames * APP_I2S_CHANNELS;
+                    for (uint32_t i = 0; i < n_words; i++) {
+                        pcm[i] = (pcm[i] >> 8);
+                    }
                 }
             }
 
@@ -341,6 +373,89 @@ void i2s_tx_output_set_test_tone(bool enable)
 {
     s_st.test_tone_enabled = enable;
     s_tone_phase = 0.0;
+}
+
+void i2s_tx_output_set_rshift8(bool enable)
+{
+    s_rshift8 = enable;
+}
+
+bool i2s_tx_output_get_rshift8(void)
+{
+    return s_rshift8;
+}
+
+void i2s_tx_output_run_probe(void)
+{
+    rt_kprintf("\r\n=== I2S1 Hardware Register Dump ===\r\n");
+    rt_kprintf("  TX_PCM_FORMAT     = 0x%08lx (DW=%lu, TRACK=%lu)\r\n",
+               (unsigned long)hwp_i2s1->TX_PCM_FORMAT,
+               (unsigned long)(hwp_i2s1->TX_PCM_FORMAT & I2S_TX_PCM_FORMAT_DW_Msk),
+               (unsigned long)((hwp_i2s1->TX_PCM_FORMAT & I2S_TX_PCM_FORMAT_TRACK_FLAG_Msk) >> I2S_TX_PCM_FORMAT_TRACK_FLAG_Pos));
+    rt_kprintf("  AUDIO_TX_FORMAT   = 0x%08lx (PCM_DATA_WIDTH=%lu)\r\n",
+               (unsigned long)hwp_i2s1->AUDIO_TX_FORMAT,
+               (unsigned long)(hwp_i2s1->AUDIO_TX_FORMAT & I2S_AUDIO_TX_FORMAT_PCM_DATA_WIDTH_Msk));
+    rt_kprintf("  AUDIO_SERIAL_TIM  = 0x%08lx | TX_FUNC_EN=0x%08lx | TX_PAUSE=0x%08lx\r\n",
+               (unsigned long)hwp_i2s1->AUDIO_SERIAL_TIMING,
+               (unsigned long)hwp_i2s1->AUDIO_TX_FUNC_EN,
+               (unsigned long)hwp_i2s1->AUDIO_TX_PAUSE);
+    rt_kprintf("  TX_VOL_CTRL       = 0x%08lx | DMA_MASK=0x%08lx | FIFO_STATUS=0x%08lx\r\n",
+               (unsigned long)hwp_i2s1->TX_VOL_CTRL,
+               (unsigned long)hwp_i2s1->DMA_MASK,
+               (unsigned long)hwp_i2s1->FIFO_STATUS);
+    rt_kprintf("  DEBUG_LOOP        = 0x%08lx | rshift8=%u\r\n",
+               (unsigned long)hwp_i2s1->DEBUG_LOOP, (unsigned)s_rshift8);
+
+    /* Internal TX->RX digital loopback (DA2AD_LOOP_BACK) to verify 24-bit alignment on silicon:
+     * RX captures top 16 bits of each I2S channel as {R[15:0], L[15:0]} in 32-bit word. */
+    const uint32_t saved_dbg = hwp_i2s1->DEBUG_LOOP;
+    hwp_i2s1->AUDIO_RX_FUNC_EN &= ~I2S_AUDIO_RX_FUNC_EN_RX_EN;
+    hwp_i2s1->DMA_MASK |= I2S_DMA_MASK_RX_DMA_MASK;
+    hwp_i2s1->AUDIO_RX_SERIAL_TIMING = (1u << I2S_AUDIO_RX_SERIAL_TIMING_SLAVE_EN_Pos); /* I2S slave */
+    hwp_i2s1->AUDIO_RX_PCM_DW = (16u << I2S_AUDIO_RX_PCM_DW_PCM_DATA_WIDTH_Pos);
+    hwp_i2s1->RECORD_FORMAT   = (1u << I2S_RECORD_FORMAT_DW_Pos); /* 16-bit stereo */
+    hwp_i2s1->RX_CH_SEL       = 0u;
+    hwp_i2s1->AUDIO_RX_PAUSE  = 0u;
+    hwp_i2s1->DEBUG_LOOP      = saved_dbg | I2S_DEBUG_LOOP_DA2AD_LOOP_BACK;
+    hwp_i2s1->AUDIO_RX_FUNC_EN = I2S_AUDIO_RX_FUNC_EN_RX_EN;
+
+    /* Test A: LSB-aligned 24-bit (valid in [23:0], upper byte 0x00) */
+    s_probe_word_l = 0x007A5B3Cu;
+    s_probe_word_r = 0x00123456u;
+    s_probe_active = true;
+    rt_thread_mdelay(15);
+    for (int i = 0; i < 64 && !(hwp_i2s1->FIFO_STATUS & I2S_FIFO_RX_EMPTY); i++) {
+        (void)hwp_i2s1->RX_DMA_ENTRY;
+    }
+    rt_thread_mdelay(5);
+    uint32_t rx_a[4] = {0};
+    for (int i = 0; i < 4; i++) {
+        for (int t = 0; t < 1000 && (hwp_i2s1->FIFO_STATUS & I2S_FIFO_RX_EMPTY); t++) {}
+        rx_a[i] = hwp_i2s1->RX_DMA_ENTRY;
+    }
+
+    /* Test B: MSB-aligned 24-bit (valid in [31:8], lower byte 0x00) */
+    s_probe_word_l = 0x7A5B3C00u;
+    s_probe_word_r = 0x12345600u;
+    rt_thread_mdelay(15);
+    for (int i = 0; i < 64 && !(hwp_i2s1->FIFO_STATUS & I2S_FIFO_RX_EMPTY); i++) {
+        (void)hwp_i2s1->RX_DMA_ENTRY;
+    }
+    rt_thread_mdelay(5);
+    uint32_t rx_b[4] = {0};
+    for (int i = 0; i < 4; i++) {
+        for (int t = 0; t < 1000 && (hwp_i2s1->FIFO_STATUS & I2S_FIFO_RX_EMPTY); t++) {}
+        rx_b[i] = hwp_i2s1->RX_DMA_ENTRY;
+    }
+
+    s_probe_active = false;
+    hwp_i2s1->AUDIO_RX_FUNC_EN &= ~I2S_AUDIO_RX_FUNC_EN_RX_EN;
+    hwp_i2s1->DEBUG_LOOP = saved_dbg;
+
+    rt_kprintf("  Loopback A (TX L=0x007A5B3C R=0x00123456) -> RX: %08lx %08lx %08lx %08lx\r\n",
+               (unsigned long)rx_a[0], (unsigned long)rx_a[1], (unsigned long)rx_a[2], (unsigned long)rx_a[3]);
+    rt_kprintf("  Loopback B (TX L=0x7A5B3C00 R=0x12345600) -> RX: %08lx %08lx %08lx %08lx\r\n\r\n",
+               (unsigned long)rx_b[0], (unsigned long)rx_b[1], (unsigned long)rx_b[2], (unsigned long)rx_b[3]);
 }
 
 void i2s_tx_output_get_status(i2s_tx_status_t *out)
