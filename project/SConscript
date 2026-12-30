@@ -1,0 +1,27 @@
+import os
+from building import *
+
+cwd = GetCurrentDir()
+objs = []
+
+Import('SIFLI_SDK')
+sdk_objs = SConscript(os.path.join(SIFLI_SDK, 'SConscript'), variant_dir="sifli_sdk", duplicate=0)
+
+# Zero-SDK-patch override:
+#  1) Replace SDK's bts2_app_av.o with project-local 7-codec src/bts2_app_av.c
+#  2) Replace SDK's zbt_hci_sf.o with project-local CTKD-bridged src/zbt_hci_sf.c
+#  3) Replace SDK's legacy zephyr_bt/liblc3/*.o with project-local HR liblc3 (LC3 + LC3plus-HR)
+def _keep_sdk_obj(o):
+    p = str(o).replace('\\', '/').lower()
+    base = os.path.splitext(os.path.basename(p))[0]
+    if base in ('bts2_app_av', 'zbt_hci_sf'):
+        return False
+    if '/zephyr_bt/liblc3/' in p:
+        return False
+    return True
+
+sdk_objs = [o for o in Flatten(sdk_objs) if _keep_sdk_obj(o)]
+objs.extend(sdk_objs)
+objs.extend(SConscript(cwd + '/../src/SConscript', variant_dir="src", duplicate=0))
+
+Return('objs')

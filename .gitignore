@@ -1,0 +1,13 @@
+# Build outputs & SCons / Kconfig caches
+project/build_*/
+project/.sconsign*
+*.dblite
+project/.config
+project/.config.old
+project/project.uvprojx
+project/project.uvoptx
+project/project.uvguix.*
+project/*.log
+*.bak
+*.pyc
+__pycache__/

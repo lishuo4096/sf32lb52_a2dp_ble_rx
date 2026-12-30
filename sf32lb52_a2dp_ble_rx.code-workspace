@@ -1,0 +1,24 @@
+{
+  "folders": [
+    {
+      "name": "sf32lb52_a2dp_ble_rx",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "sf32lb52.sdkPath": "C:/Users/lishuo/.codex/toolchains/SiFli-SDK-v2.5.2",
+    "sf32lb52.board": "sf32lb52-nano_n16r16",
+    "sf32lb52.toolchain": "gcc",
+    "sf32lb52.buildDir": "project/build_sf32lb52-nano_n16r16_hcpu",
+    "files.encoding": "utf8",
+    "files.eol": "\n"
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-vscode.cpptools",
+      "cl.eide",
+      "marus25.cortex-debug",
+      "dan-c-underwood.arm"
+    ]
+  }
+}

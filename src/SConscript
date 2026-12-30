@@ -1,0 +1,79 @@
+import os
+from building import *
+
+cwd = GetCurrentDir()
+inc_dir = os.path.normpath(os.path.join(cwd, '..', 'inc'))
+bsp_dir = os.path.normpath(os.path.join(cwd, '..', 'bsp'))
+
+lc3_root  = os.path.join(cwd, 'codecs', 'liblc3')
+lc3_inc   = os.path.join(lc3_root, 'include')
+lc3_src_d = os.path.join(lc3_root, 'src')
+
+ldac_dir  = os.path.join(cwd, 'codecs', 'ldacdec')
+aptx_dir  = os.path.join(cwd, 'codecs', 'openaptx')
+lhdc_dir  = os.path.join(cwd, 'codecs', 'lhdcv5')
+
+# 1. Application sources: pass -I<lc3_inc> in LOCAL_CCFLAGS so it precedes SDK global CPPPATH (zephyr_bt/include/liblc3)
+app_src = Glob('*.c')
+if os.path.isdir(bsp_dir):
+    app_src.extend(Glob(os.path.join('..', 'bsp', '*.c')))
+
+sifli_sdk = os.getenv('SIFLI_SDK')
+zbt_root  = os.path.normpath(os.path.join(sifli_sdk, 'middleware', 'bluetooth', 'zephyr_bt'))
+
+app_cpppath = [lc3_inc, cwd, ldac_dir, aptx_dir, lhdc_dir, zbt_root]
+if os.path.isdir(inc_dir):
+    app_cpppath.append(inc_dir)
+if os.path.isdir(bsp_dir):
+    app_cpppath.append(bsp_dir)
+
+objs = []
+objs.extend(DefineGroup(
+    'Applications',
+    app_src,
+    depend=[''],
+    CPPPATH=app_cpppath,
+    LOCAL_CCFLAGS=' -I' + lc3_inc,
+))
+
+# 2. Project-local HR-capable Google liblc3 (LC3 + LC3plus-HR 48/96 kHz 24-bit 5ms/10ms)
+lc3_src = Glob(os.path.join('codecs', 'liblc3', 'src', '*.c'))
+objs.extend(DefineGroup(
+    'HiRes_LC3',
+    lc3_src,
+    depend=[''],
+    LOCAL_CPPPATH=[lc3_inc, lc3_src_d],
+    LOCAL_CCFLAGS=' -I' + lc3_inc + ' -O3 -fno-math-errno -ffp-contract=fast -Wno-unused-parameter -Wno-sign-compare',
+))
+
+# 3. Sony LDAC Decoder (-O3 -fsingle-precision-constant for Cortex-M33 single-precision FPU)
+ldac_src = Glob(os.path.join('codecs', 'ldacdec', '*.c'))
+objs.extend(DefineGroup(
+    'HiRes_LDAC',
+    ldac_src,
+    depend=[''],
+    LOCAL_CPPPATH=[ldac_dir],
+    LOCAL_CCFLAGS=' -O3 -fsingle-precision-constant -fno-math-errno -ffp-contract=fast -Wno-return-type -Wno-unused-parameter -Wno-unused-variable -Wno-unused-function -Wno-sign-compare -Wno-missing-field-initializers -Wno-maybe-uninitialized',
+))
+
+# 4. Qualcomm aptX / aptX-HD / aptX-LL Decoder (-O3)
+aptx_src = Glob(os.path.join('codecs', 'openaptx', '*.c'))
+objs.extend(DefineGroup(
+    'HiRes_OpenAptX',
+    aptx_src,
+    depend=[''],
+    LOCAL_CPPPATH=[aptx_dir],
+    LOCAL_CCFLAGS=' -O3 -Wno-unused-parameter -Wno-sign-compare',
+))
+
+# 5. Savitech LHDC-V5 Decoder (embedded hot path via local esp_*.h shims, -O3 -fsingle-precision-constant)
+lhdc_src = Glob(os.path.join('codecs', 'lhdcv5', '*.c'))
+objs.extend(DefineGroup(
+    'HiRes_LHDCV5',
+    lhdc_src,
+    depend=[''],
+    LOCAL_CPPPATH=[lhdc_dir],
+    LOCAL_CCFLAGS=' -O3 -fsingle-precision-constant -fno-math-errno -ffp-contract=fast -Wno-unused-parameter -Wno-sign-compare -Wno-maybe-uninitialized -Wno-unused-variable -Wno-unused-function',
+))
+
+Return('objs')

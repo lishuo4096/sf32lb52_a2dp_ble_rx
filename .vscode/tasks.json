@@ -1,0 +1,173 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "SF32LB52: Build (GCC 15.2.1)",
+      "type": "process",
+      "command": "C:\\Users\\lishuo\\.codex\\toolchains\\sifli-sdk-py312\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\lishuo\\Documents\\Antigravity\\skills_plugins\\sf32lb52-firmware\\scripts\\build_sf32lb52_project.py",
+        "build",
+        "--project",
+        "${workspaceFolder}",
+        "--board",
+        "sf32lb52-nano_n16r16",
+        "--toolchain",
+        "gcc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "SF32LB52: Rebuild (GCC 15.2.1)",
+      "type": "process",
+      "command": "C:\\Users\\lishuo\\.codex\\toolchains\\sifli-sdk-py312\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\lishuo\\Documents\\Antigravity\\skills_plugins\\sf32lb52-firmware\\scripts\\build_sf32lb52_project.py",
+        "rebuild",
+        "--project",
+        "${workspaceFolder}",
+        "--board",
+        "sf32lb52-nano_n16r16",
+        "--toolchain",
+        "gcc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "SF32LB52: Clean (GCC)",
+      "type": "process",
+      "command": "C:\\Users\\lishuo\\.codex\\toolchains\\sifli-sdk-py312\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\lishuo\\Documents\\Antigravity\\skills_plugins\\sf32lb52-firmware\\scripts\\build_sf32lb52_project.py",
+        "clean",
+        "--project",
+        "${workspaceFolder}",
+        "--board",
+        "sf32lb52-nano_n16r16",
+        "--toolchain",
+        "gcc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "SF32LB52: Build (Keil AC6)",
+      "type": "process",
+      "command": "C:\\Users\\lishuo\\.codex\\toolchains\\sifli-sdk-py312\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\lishuo\\Documents\\Antigravity\\skills_plugins\\sf32lb52-firmware\\scripts\\build_sf32lb52_project.py",
+        "build",
+        "--project",
+        "${workspaceFolder}",
+        "--board",
+        "sf32lb52-nano_n16r16",
+        "--toolchain",
+        "keil"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "SF32LB52: Export Keil MDK5 (.uvprojx)",
+      "type": "process",
+      "command": "C:\\Users\\lishuo\\.codex\\toolchains\\sifli-sdk-py312\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\lishuo\\Documents\\Antigravity\\skills_plugins\\sf32lb52-firmware\\scripts\\build_sf32lb52_project.py",
+        "mdk5",
+        "--project",
+        "${workspaceFolder}",
+        "--board",
+        "sf32lb52-nano_n16r16",
+        "--toolchain",
+        "keil"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "SF32LB52: Size (GCC)",
+      "type": "process",
+      "command": "C:\\Users\\lishuo\\.codex\\toolchains\\sifli-sdk-py312\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\lishuo\\Documents\\Antigravity\\skills_plugins\\sf32lb52-firmware\\scripts\\build_sf32lb52_project.py",
+        "size",
+        "--project",
+        "${workspaceFolder}",
+        "--board",
+        "sf32lb52-nano_n16r16",
+        "--toolchain",
+        "gcc"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "SF32LB52: Check Environment",
+      "type": "process",
+      "command": "C:\\Users\\lishuo\\.codex\\toolchains\\sifli-sdk-py312\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\lishuo\\Documents\\Antigravity\\skills_plugins\\sf32lb52-firmware\\scripts\\build_sf32lb52_project.py",
+        "check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": "build"
+    },
+    {
+      "label": "SF32LB52: Validate Layout",
+      "type": "process",
+      "command": "C:\\Users\\lishuo\\.codex\\toolchains\\sifli-sdk-py312\\Scripts\\python.exe",
+      "args": [
+        "C:\\Users\\lishuo\\Documents\\Antigravity\\skills_plugins\\sf32lb52-firmware\\scripts\\validate_layout.py",
+        "--project",
+        "${workspaceFolder}"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [
+        "$gcc"
+      ],
+      "group": "build"
+    }
+  ]
+}

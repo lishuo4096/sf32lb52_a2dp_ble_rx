@@ -1,0 +1,18 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug SF32LB52 (sf32lb52-nano_n16r16, J-Link)",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/project/build_sf32lb52-nano_n16r16_hcpu/main.elf",
+      "request": "launch",
+      "type": "cortex-debug",
+      "runToEntryPoint": "main",
+      "servertype": "jlink",
+      "device": "SF32LB52X_NOR",
+      "interface": "swd",
+      "svdFile": "C:/Users/lishuo/.codex/toolchains/SiFli-SDK-v2.5.2/tools/svd_external/SF32LB52X/SF32LB52x.svd",
+      "preLaunchTask": "SF32LB52: Build (GCC 15.2.1)"
+    }
+  ]
+}

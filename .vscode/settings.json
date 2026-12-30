@@ -1,0 +1,21 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "editor.tabSize": 4,
+  "editor.insertSpaces": true,
+  "files.associations": {
+    "SConstruct": "python",
+    "SConscript": "python",
+    "rtconfig.py": "python",
+    "proj.conf": "kconfig",
+    "Kconfig*": "kconfig"
+  },
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true
+  },
+  "search.exclude": {
+    "project/build_*/**": true
+  },
+  "C_Cpp.errorSquiggles": "enabled"
+}

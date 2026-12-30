@@ -1,0 +1,27 @@
+import os
+import rtconfig
+
+SIFLI_SDK = os.getenv('SIFLI_SDK')
+if not SIFLI_SDK:
+    print("Please set SIFLI_SDK environment variable or build via build_sf32lb52_project.py.")
+    exit(1)
+from building import *
+
+PrepareEnv()
+
+AddBootLoader(SIFLI_SDK, rtconfig.CHIP)
+
+# Add embedded LCPU dual-mode BT/BLE Audio controller project (ZBT)
+lcpu_env = AddLCPU(SIFLI_SDK, rtconfig.CHIP)
+if lcpu_env is not None:
+    lcpu_env.AppendUnique(CPPDEFINES=['ZBT'])
+
+SifliEnv()
+
+TARGET = rtconfig.OUTPUT_DIR + rtconfig.TARGET_NAME + '.' + rtconfig.TARGET_EXT
+objs = PrepareBuilding(None)
+env = GetCurrentEnv()
+
+DoBuilding(TARGET, objs)
+AddFTAB(SIFLI_SDK, rtconfig.CHIP, env)
+GenDownloadScript(env)

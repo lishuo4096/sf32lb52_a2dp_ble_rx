@@ -1,0 +1,9 @@
+# APP specific configuration for sf32lb52_a2dp_ble_rx
+config CUSTOM_MEM_MAP
+    bool
+    select custom_mem_map
+    default y if !SOC_SIMULATOR
+
+config BT_DISABLE_GATT_DB_HASH
+    bool "disable gatt database hash"
+    default y
